@@ -11,7 +11,7 @@ from .service_interface import Service
 class FXMacroDataCalendarService(Service):
     """Read-only FXMacroData release-calendar service."""
 
-    def __init__(self, base_url: str = "https://fxmacrodata.com/api/v1"):
+    def __init__(self, base_url: str = "https://api.fxmacrodata.com/v1"):
         super().__init__("fxmacrodata_calendar")
         self.base_url = base_url.rstrip("/")
         self._last_event_count = 0
@@ -60,13 +60,17 @@ class FXMacroDataCalendarService(Service):
     ) -> list[dict[str, Any]]:
         limit_count = max(1, min(int(limit), 100))
         params: dict[str, str] = {"limit": str(limit_count)}
+        # The key travels in the X-API-Key header, never in the query string,
+        # so it does not end up in URLs, proxy logs or exception messages.
+        headers: dict[str, str] = {}
         api_key = os.getenv("FXMACRODATA_API_KEY")
         if api_key:
-            params["api_key"] = api_key
+            headers["X-API-Key"] = api_key
 
         response = requests.get(
             f"{self.base_url}/calendar/{currency.lower()}",
             params=params,
+            headers=headers,
             timeout=20,
         )
         response.raise_for_status()
